@@ -12,6 +12,7 @@ from tts.gtts_provider import GTTSProvider
 from tts.edge_tts_provider import EdgeTTSProvider
 from timeline.timeline_builder import TimelineBuilder
 from renderers.ffmpeg_renderer import FFmpegRenderer
+from renderers.audio_only_renderer import AudioOnlyRenderer
 
 # Registry of available TTS providers.
 # Add new providers here — no other file needs to change.
@@ -58,9 +59,16 @@ def setup_container(config: AppConfig, output_dir: str) -> ServiceContainer:
     type=click.Choice(list(TTS_PROVIDERS), case_sensitive=False),
     help=f"TTS engine. Choices: {', '.join(TTS_PROVIDERS)}. Overrides config.yaml.",
 )
+@click.option(
+    "--mode",
+    type=click.Choice(["video", "audio"], case_sensitive=False),
+    default="video",
+    help="Output mode: video or audio-only MP4"
+)
 @click.option("--chunk-size", default=None, type=int, help="Max words per chunk (overrides config.yaml)")
 @click.option("--output", default="output.mp4", help="Output MP4 path")
-def main(input_pdf, ocr, tts, chunk_size, output):
+def main(input_pdf, ocr, tts, chunk_size, output, mode):
+#def main(input_pdf, ocr, tts, chunk_size, output):
     config = AppConfig.load()
 
     # CLI flags override config.yaml when explicitly provided
@@ -84,8 +92,9 @@ def main(input_pdf, ocr, tts, chunk_size, output):
     is_scanned = DocumentDetector.is_scanned(input_pdf)
     click.echo(f"Doc type   : {'Scanned' if is_scanned else 'Digital'}")
 
-    # 2. Extract
-    extractor = container.resolve("ocr_extractor") if is_scanned else container.resolve("digital_extractor")
+    # 2. Extract 
+    # extractor = container.resolve("ocr_extractor") if is_scanned else  container.resolve("digital_extractor") 
+    extractor = container.resolve("digital_extractor")
     book = extractor.extract(input_pdf)
     click.echo(f"Extracted  : {sum(len(ch.pages) for ch in book.chapters)} pages")
 
@@ -111,9 +120,26 @@ def main(input_pdf, ocr, tts, chunk_size, output):
     timeline = timeline_builder.build(book, chunks, audio_segments)
 
     # 7. Render
-    click.echo("Rendering MP4...")
-    renderer = container.resolve("renderer")
-    renderer.render(timeline, output)
+    ###click.echo("Rendering MP4...")
+    ###renderer = container.resolve("renderer")
+    ###renderer.render(timeline, output)
+    # 6. Render
+    if mode == "audio":
+        click.echo("Rendering audio-only MP4...")
+
+        renderer = AudioOnlyRenderer()
+        renderer.render(audio_segments, output)
+
+    else:
+        click.echo("Building video timeline...")
+
+        timeline_builder = container.resolve("timeline_builder")
+        timeline = timeline_builder.build(book, chunks, audio_segments)
+
+        click.echo("Rendering video MP4...")
+
+        renderer = container.resolve("renderer")
+        renderer.render(timeline, output)    
 
     click.echo(f"Success! Output saved to: {output}")
 
