@@ -24,3 +24,10 @@ A modular, extensible Python system that converts PDF documents into synchronize
 Run the provided PowerShell setup script to create the virtual environment and install dependencies:
 ```powershell
 .\setup.ps1
+
+## Sample command
+Run the command in the following pattern:
+```python app.py samples/samples3/Jane_eyre_-_Charllote_Bronte.pdf --mode video --output output/output3.1/Jane_eyre_-_Charllote_Bronte.mp4
+
+or
+```python app.py samples/samples3/Jane_eyre_-_Charllote_Bronte.pdf --mode audio --output output/output3.1/Jane_eyre_-_Charllote_Bronte.mp4
